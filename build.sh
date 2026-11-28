@@ -3,8 +3,7 @@
 #
 # Paper Desktop is an Electron shell around the Paper web app and ships no native Node
 # modules, so its app bundle runs unchanged on the stock x64 build of the same Electron
-# version. The one native piece, the arm64 Go CLI behind `paper mcp`, is replaced by the
-# relay in ./relay.
+# version. The arm64 Go CLI behind `paper mcp` is replaced by the relay in ./relay.
 #
 # Re-run this after Paper raises its minimum desktop version: the build cannot
 # auto-update, because Paper only publishes arm64 updates.
@@ -38,13 +37,13 @@ plist() {
 # fetch <url> <file>, with a progress bar only when someone is watching
 fetch() {
   if [ -t 2 ]; then
-    curl -fL --progress-bar -o "$2" "$1"
+    /usr/bin/curl -fL --progress-bar -o "$2" "$1"
   else
-    curl -fsSL -o "$2" "$1"
+    /usr/bin/curl -fsSL -o "$2" "$1"
   fi
 }
 
-for tool in curl hdiutil ditto codesign lipo shasum go python3; do
+for tool in hdiutil ditto codesign lipo shasum go python3; do
   command -v "$tool" >/dev/null || fail "missing required tool: $tool"
 done
 
@@ -108,6 +107,21 @@ for kind in "" " (GPU)" " (Plugin)" " (Renderer)"; do
     "$out/Contents/Frameworks/Paper Helper$kind.app/Contents/MacOS/Paper Helper$kind"
 done
 
+# macOS loads this optional plug-in to customize the Dock tile while Paper is closed.
+dock_framework="$out/Contents/Frameworks/PaperDockTile.framework"
+dock_binary="$dock_framework/Contents/MacOS/PaperDockTile"
+app_plist="$out/Contents/Info.plist"
+if [ -f "$dock_binary" ] &&
+   [ "$(plist 'Print :NSDockTilePlugIn' "$app_plist" 2>/dev/null)" = PaperDockTile.plugin ]; then
+  dock_archs=$(lipo -archs "$dock_binary")
+  if [ "$dock_archs" = arm64 ]; then
+    echo "==> Removing the ARM-only Dock tile plug-in"
+    plist 'Delete :NSDockTilePlugIn' "$app_plist"
+    rm -f "$out/Contents/PlugIns/PaperDockTile.plugin"
+    rm -rf "$dock_framework"
+  fi
+fi
+
 echo "==> Building the x64 CLI relay"
 res="$out/Contents/Resources"
 rm -rf "$res/app.asar.unpacked/dist/cli-bin"
@@ -121,8 +135,8 @@ python3 -I "$here/asar_patch.py" "$src/Contents/Resources/app.asar" "$res/app.as
   --add-unpacked "$cli_path" "$res/app.asar.unpacked/$cli_path"
 
 # Stock Electron leaves ASAR integrity validation off; drop the hash of the original archive.
-plist 'Delete :ElectronAsarIntegrity' "$out/Contents/Info.plist"
-plist "Add :$marker bool true" "$out/Contents/Info.plist"
+plist 'Delete :ElectronAsarIntegrity' "$app_plist"
+plist "Add :$marker bool true" "$app_plist"
 
 echo "==> Signing (ad hoc)"
 find "$out" -name _CodeSignature -type d -prune -exec rm -rf {} +

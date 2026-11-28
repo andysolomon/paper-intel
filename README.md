@@ -16,6 +16,8 @@ The result is `build/out/Paper.app`. Run `./build.sh` to install it at `/Applica
 
 Rerun the build when Paper releases an update you need. Paper's built-in macOS updater distributes the Apple Silicon release.
 
+The Intel build omits Paper's ARM-only plug-in for customizing the Dock tile while the app is closed.
+
 ## Linux
 
 On Omarchy or another x86-64 or ARM64 Linux desktop with Bash, curl, and `xdg-mime`, run:
