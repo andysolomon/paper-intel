@@ -50,13 +50,17 @@ if [[ $previous != "$release" ]]; then
   mv -Tf "$stage/current" "$app_dir/current"
 fi
 
-# Quote the executable for the desktop entry's Exec field and escape literal percent signs.
+# xdg-open's generic handler uses the first Exec word as-is, including any quotes.
+# Quote the path only when the desktop entry syntax requires it.
 executable=$app_dir/current/paper-desktop
-executable=${executable//\\/\\\\\\\\}
-executable=${executable//\"/\\\\\"}
-executable=${executable//\$/\\\\\$}
-executable=${executable//\`/\\\\\`}
-executable=${executable//%/%%}
+if [[ ! $executable =~ ^[[:alnum:]_./+-]+$ ]]; then
+  executable=${executable//\\/\\\\\\\\}
+  executable=${executable//\"/\\\\\"}
+  executable=${executable//\$/\\\\\$}
+  executable=${executable//\`/\\\\\`}
+  executable=${executable//%/%%}
+  executable="\"$executable\""
+fi
 icon=$app_dir/current/paper-desktop.png
 icon=${icon//\\/\\\\}
 
@@ -65,7 +69,7 @@ cat > "$stage/$desktop_file" <<EOF
 Type=Application
 Name=Paper
 Comment=Paper Desktop
-Exec="$executable" %U
+Exec=$executable %U
 Icon=$icon
 Terminal=false
 StartupWMClass=Paper
