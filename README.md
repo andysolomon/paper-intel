@@ -30,4 +30,12 @@ The script extracts the official Paper AppImage into your user data directory, a
 
 Paper also provides native [Deb and RPM packages](https://paper.design/downloads).
 
-For MCP setup on either platform, open a file in Paper Desktop and use its MCP panel. See the [Paper MCP guide](https://paper.design/docs/mcp) for agent-specific setup.
+## MCP
+
+Agents working in this repo use [canvas-mcp](https://github.com/andysolomon/canvas-mcp) and no other MCP server. The [`canvas-mcp` skill](.agents/skills/canvas-mcp/SKILL.md) has the workflow, and project hooks block the rest. To check the setup on your machine, run:
+
+```sh
+python3 .agents/skills/canvas-mcp/scripts/check_binding.py
+```
+
+Canvas designs are HTML files and do not appear in Paper Desktop. Paper's own MCP server still ships inside the app; this repo does not use it.
