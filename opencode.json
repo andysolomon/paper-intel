@@ -1,0 +1,9 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    { "action": "paper_*", "resource": "*", "effect": "deny" },
+    { "action": "figma_*", "resource": "*", "effect": "deny" },
+    { "action": "cloudflare_*", "resource": "*", "effect": "deny" },
+    { "action": "aws-mcp_*", "resource": "*", "effect": "deny" }
+  ]
+}
